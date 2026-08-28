@@ -1,5 +1,7 @@
 // Ruta pública de la imagen local. Vite sirve la carpeta public desde la raíz.
-const sprite = '/assets/tech-products.webp.png'
+// BASE_URL permite que el recurso funcione tanto en desarrollo local como
+// publicado dentro de /Material_UI/ en GitHub Pages.
+const sprite = `${import.meta.env.BASE_URL}assets/tech-products.webp.png`
 
 /**
  * Datos mock (de demostración).
