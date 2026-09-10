@@ -1,0 +1,7 @@
+import { Box, Button, Card, CardActions, CardContent, Chip, Stack, Typography } from '@mui/material'
+import AccessTimeRoundedIcon from '@mui/icons-material/AccessTimeRounded'
+import { formatCurrency } from '../utils/currency'
+
+export default function ServiceCard({ service, onEdit, onToggle, onDelete }) {
+  return <Card variant="outlined" sx={{ height: '100%', opacity: service.active ? 1 : 0.7, display: 'flex', flexDirection: 'column' }}><CardContent sx={{ flexGrow: 1 }}><Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={1}><Box><Typography variant="h6" fontWeight={800}>{service.name}</Typography><Typography variant="body2" color="text.secondary" display="flex" alignItems="center" gap={0.5} mt={0.5}><AccessTimeRoundedIcon fontSize="small" />{service.duration} minutos</Typography></Box><Chip label={service.active ? 'Activo' : 'Inactivo'} color={service.active ? 'success' : 'default'} size="small" /></Stack><Typography color="text.secondary" my={2}>{service.description}</Typography><Typography variant="h5" fontWeight={850}>{formatCurrency(service.price)}</Typography></CardContent><CardActions sx={{ px: 2, pb: 2, flexWrap: 'wrap' }}><Button onClick={() => onEdit(service)}>Editar</Button><Button onClick={() => onToggle(service.id)}>{service.active ? 'Desactivar' : 'Activar'}</Button><Button color="error" onClick={() => onDelete(service)}>Eliminar</Button></CardActions></Card>
+}

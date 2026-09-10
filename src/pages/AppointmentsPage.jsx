@@ -1,0 +1,8 @@
+import { Box, Button, Grid, MenuItem, Stack, TextField, Typography } from '@mui/material'
+import AddRoundedIcon from '@mui/icons-material/AddRounded'
+import AppointmentCard from '../components/AppointmentCard'
+import { sortAppointments } from '../utils/dates'
+export default function AppointmentsPage({ appointments, clients, services, statusFilter, onStatusFilter, onNew, onEdit, onDelete, onStatus, onFinalize }) {
+  const visible = sortAppointments(appointments.filter((item) => statusFilter === 'Todos' || item.status === statusFilter))
+  return <Stack spacing={3}><Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} gap={2}><Box><Typography variant="h4" fontWeight={900}>Citas</Typography><Typography color="text.secondary">Organiza y consulta tu agenda</Typography></Box><Button variant="contained" startIcon={<AddRoundedIcon />} onClick={onNew} sx={{ alignSelf: { xs: 'stretch', sm: 'center' } }}>Nueva cita</Button></Stack><TextField select size="small" label="Filtrar por estado" value={statusFilter} onChange={(e) => onStatusFilter(e.target.value)} sx={{ maxWidth: { sm: 240 } }}>{['Todos', 'Pendiente', 'Confirmada', 'Finalizada', 'Cancelada'].map((status) => <MenuItem key={status} value={status}>{status}</MenuItem>)}</TextField><Grid container spacing={2}>{visible.map((item) => <Grid key={item.id} size={{ xs: 12, lg: 6 }}><AppointmentCard appointment={item} client={clients.find((client) => client.id === item.clientId)} service={services.find((service) => service.id === item.serviceId)} onEdit={onEdit} onDelete={onDelete} onStatus={onStatus} onFinalize={onFinalize} /></Grid>)}</Grid></Stack>
+}

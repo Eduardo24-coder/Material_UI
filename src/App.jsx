@@ -1,289 +1,101 @@
 import { useMemo, useState } from 'react'
-import {
-  Alert,
-  Box,
-  Container,
-  CssBaseline,
-  FormControl,
-  Grid,
-  InputLabel,
-  MenuItem,
-  Select,
-  Snackbar,
-  Stack,
-  ThemeProvider,
-  Typography,
-  createTheme,
-} from '@mui/material'
-import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded'
+import { Alert, Box, Container, CssBaseline, Snackbar, ThemeProvider, Toolbar } from '@mui/material'
 import Header from './components/Header'
-import ProductCard from './components/ProductCard'
-import ProductDialog from './components/ProductDialog'
-import CartDrawer from './components/CartDrawer'
-import { products } from './data/products'
+import Navigation from './components/Navigation'
+import AppointmentDialog from './components/AppointmentDialog'
+import ClientDialog from './components/ClientDialog'
+import ServiceDialog from './components/ServiceDialog'
+import SaleDialog from './components/SaleDialog'
+import SaleDetailDialog from './components/SaleDetailDialog'
+import ClientDrawer from './components/ClientDrawer'
+import ConfirmDialog from './components/ConfirmDialog'
+import PaymentDialog from './components/PaymentDialog'
+import DashboardPage from './pages/DashboardPage'
+import AppointmentsPage from './pages/AppointmentsPage'
+import ClientsPage from './pages/ClientsPage'
+import ServicesPage from './pages/ServicesPage'
+import SalesPage from './pages/SalesPage'
+import { useStudioData } from './hooks/useStudioData'
+import { createStudioTheme } from './theme/theme'
 
-/**
- * Componente principal de TechStore UI.
- *
- * Un componente React es una función que devuelve JSX (la interfaz). Cuando uno
- * de sus estados cambia, React vuelve a ejecutar la función y actualiza solamente
- * las partes necesarias de la pantalla.
- */
 export default function App() {
-  // useState devuelve el valor actual y una función para modificarlo.
-  const [mode, setMode] = useState('light')
-  const [search, setSearch] = useState('')
-  const [category, setCategory] = useState('Todas')
-  const [selectedProduct, setSelectedProduct] = useState(null)
-  const [cartOpen, setCartOpen] = useState(false)
-  const [cart, setCart] = useState([])
-  const [notificationOpen, setNotificationOpen] = useState(false)
+  const studio = useStudioData()
+  const { clients, services, appointments, sales } = studio
+  const [currentPage, setCurrentPage] = useState('home')
+  const [appointmentDialogOpen, setAppointmentDialogOpen] = useState(false)
+  const [clientDialogOpen, setClientDialogOpen] = useState(false)
+  const [serviceDialogOpen, setServiceDialogOpen] = useState(false)
+  const [saleDialogOpen, setSaleDialogOpen] = useState(false)
+  const [editingAppointment, setEditingAppointment] = useState(null)
+  const [editingClient, setEditingClient] = useState(null)
+  const [editingService, setEditingService] = useState(null)
+  const [editingSale, setEditingSale] = useState(null)
+  const [viewingSale, setViewingSale] = useState(null)
+  const [selectedClient, setSelectedClient] = useState(null)
+  const [finalizingAppointment, setFinalizingAppointment] = useState(null)
+  const [confirmation, setConfirmation] = useState(null)
+  const [clientSearch, setClientSearch] = useState('')
+  const [appointmentStatus, setAppointmentStatus] = useState('Todos')
+  const [notice, setNotice] = useState(null)
+  const theme = useMemo(() => createStudioTheme(studio.settings.mode), [studio.settings.mode])
 
-  // useMemo evita recrear el tema mientras "mode" no haya cambiado.
-  const theme = useMemo(
-    () =>
-      createTheme({
-        palette: {
-          mode,
-          primary: { main: mode === 'light' ? '#2563eb' : '#60a5fa' },
-          secondary: { main: '#7c3aed' },
-          background: {
-            default: mode === 'light' ? '#f6f8fc' : '#0b1120',
-          },
-        },
-        shape: { borderRadius: 14 },
-        typography: {
-          fontFamily:
-            'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-          h1: { fontWeight: 800, letterSpacing: '-0.04em' },
-          h2: { fontWeight: 750, letterSpacing: '-0.03em' },
-          button: { fontWeight: 700, textTransform: 'none' },
-        },
-        // Estos valores modifican todos los Card y Button de la aplicación.
-        components: {
-          MuiCard: {
-            styleOverrides: { root: { backgroundImage: 'none' } },
-          },
-          MuiButton: { defaultProps: { disableElevation: true } },
-        },
-      }),
-    [mode],
-  )
-
-  // Set elimina categorías repetidas. Los tres puntos convierten el Set en arreglo.
-  const categories = [
-    'Todas',
-    ...new Set(products.map((product) => product.category)),
-  ]
-
-  // filter crea un nuevo arreglo únicamente con los productos que cumplen
-  // la búsqueda y la categoría seleccionada.
-  const filteredProducts = products.filter((product) => {
-    const query = search.trim().toLowerCase()
-    const matchesSearch =
-      product.name.toLowerCase().includes(query) ||
-      product.category.toLowerCase().includes(query)
-    const matchesCategory =
-      category === 'Todas' || product.category === category
-
-    return matchesSearch && matchesCategory
-  })
-
-  // reduce suma las cantidades para mostrar el número correcto en el Badge.
-  const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0)
-
-  /** Agrega un producto nuevo o aumenta su cantidad si ya existe. */
-  const addToCart = (product) => {
-    setCart((currentCart) => {
-      const existingProduct = currentCart.find(
-        (item) => item.id === product.id,
-      )
-
-      if (existingProduct) {
-        return currentCart.map((item) =>
-          item.id === product.id
-            ? { ...item, quantity: item.quantity + 1 }
-            : item,
-        )
-      }
-
-      // La sintaxis ... copia los datos sin modificar el arreglo original.
-      return [...currentCart, { ...product, quantity: 1 }]
-    })
-
-    setNotificationOpen(true)
+  const notify = (message, severity = 'success') => setNotice({ message, severity })
+  const openEditor = (type, record = null) => {
+    if (type === 'appointment') { setEditingAppointment(record); setAppointmentDialogOpen(true) }
+    if (type === 'client') { setEditingClient(record); setClientDialogOpen(true) }
+    if (type === 'service') { setEditingService(record); setServiceDialogOpen(true) }
+    if (type === 'sale') { setEditingSale(record); setSaleDialogOpen(true) }
   }
 
-  /** Elimina del carrito el producto cuyo id recibimos. */
-  const removeFromCart = (productId) => {
-    setCart((currentCart) =>
-      currentCart.filter((item) => item.id !== productId),
-    )
+  const requestDelete = (type, item) => setConfirmation({
+    type,
+    item,
+    message: `¿Seguro que deseas eliminar ${item.name || 'este registro'}? Esta acción no se puede deshacer.`,
+  })
+
+  const confirmDelete = () => {
+    const { type, item } = confirmation
+    let deleted = true
+    if (type === 'client') deleted = studio.deleteClient(item.id)
+    if (type === 'service') deleted = studio.deleteService(item.id)
+    if (type === 'appointment') studio.deleteAppointment(item.id)
+    if (type === 'sale') studio.deleteSale(item.id)
+    if (deleted) notify('Registro eliminado correctamente.')
+    else notify('No se puede eliminar el servicio porque tiene citas o ventas relacionadas.', 'warning')
+    if (type === 'client') setSelectedClient(null)
+    setConfirmation(null)
+  }
+
+  const pages = {
+    home: <DashboardPage appointments={appointments} sales={sales} clients={clients} services={services} />,
+    appointments: <AppointmentsPage appointments={appointments} clients={clients} services={services} statusFilter={appointmentStatus} onStatusFilter={setAppointmentStatus} onNew={() => openEditor('appointment')} onEdit={(item) => openEditor('appointment', item)} onDelete={(item) => requestDelete('appointment', item)} onStatus={(id, status) => { studio.changeAppointmentStatus(id, status); notify(`Cita marcada como ${status.toLowerCase()}.`) }} onFinalize={setFinalizingAppointment} />,
+    clients: <ClientsPage clients={clients} appointments={appointments} sales={sales} search={clientSearch} onSearch={setClientSearch} onSelect={setSelectedClient} onNew={() => openEditor('client')} onEdit={(item) => openEditor('client', item)} onDelete={(item) => requestDelete('client', item)} />,
+    services: <ServicesPage services={services} onNew={() => openEditor('service')} onEdit={(item) => openEditor('service', item)} onToggle={(id) => { studio.toggleService(id); notify('Estado del servicio actualizado.') }} onDelete={(item) => requestDelete('service', item)} />,
+    sales: <SalesPage sales={sales} clients={clients} services={services} onNew={() => openEditor('sale')} onView={setViewingSale} onEdit={(item) => openEditor('sale', item)} onDelete={(item) => requestDelete('sale', item)} />,
   }
 
   return (
-    // ThemeProvider hace que todos los componentes MUI reciban el tema.
     <ThemeProvider theme={theme}>
-      {/* CssBaseline normaliza estilos básicos entre navegadores. */}
       <CssBaseline />
-
-      {/* Las props comunican datos y funciones del padre al componente hijo. */}
-      <Header
-        mode={mode}
-        onToggleMode={() =>
-          setMode((currentMode) =>
-            currentMode === 'light' ? 'dark' : 'light',
-          )
-        }
-        search={search}
-        onSearchChange={setSearch}
-        cartCount={itemCount}
-        onCartOpen={() => setCartOpen(true)}
-      />
-
-      <Box component="main" sx={{ minHeight: '100vh', pb: 8 }}>
-        {/* Sección principal o hero. sx es el sistema de estilos de MUI. */}
-        <Box
-          sx={{
-            color: 'white',
-            py: { xs: 6, md: 9 },
-            background:
-              'linear-gradient(125deg, #0f172a 0%, #1e3a8a 55%, #6d28d9 120%)',
-            position: 'relative',
-            overflow: 'hidden',
-            '&::after': {
-              content: '""',
-              position: 'absolute',
-              width: 360,
-              height: 360,
-              borderRadius: '50%',
-              bgcolor: 'rgba(96,165,250,.2)',
-              right: -80,
-              top: -180,
-            },
-          }}
-        >
-          <Container maxWidth="lg" sx={{ position: 'relative', zIndex: 1 }}>
-            <Typography
-              variant="overline"
-              sx={{ color: '#bfdbfe', fontWeight: 800, letterSpacing: 2 }}
-            >
-              Tecnología para tu día a día
-            </Typography>
-            <Typography
-              variant="h1"
-              sx={{
-                fontSize: { xs: '2.35rem', md: '4rem' },
-                maxWidth: 700,
-                mt: 1,
-              }}
-            >
-              Encuentra tu próximo dispositivo favorito.
-            </Typography>
-            <Typography
-              sx={{
-                color: '#dbeafe',
-                mt: 2,
-                maxWidth: 590,
-                fontSize: { xs: '1rem', md: '1.15rem' },
-              }}
-            >
-              Productos seleccionados, diseño moderno y una experiencia
-              construida completamente con Material UI.
-            </Typography>
-          </Container>
+      <Box sx={{ display: 'flex', minHeight: '100vh' }}>
+        <Header mode={studio.settings.mode} onToggleMode={() => studio.setMode(studio.settings.mode === 'light' ? 'dark' : 'light')} />
+        <Navigation currentPage={currentPage} onChange={setCurrentPage} />
+        <Box component="main" sx={{ flexGrow: 1, minWidth: 0, pb: { xs: 11, md: 5 } }}>
+          <Toolbar sx={{ minHeight: { xs: 64, md: 72 } }} />
+          <Container maxWidth="xl" sx={{ px: { xs: 2, sm: 3, lg: 4 }, py: { xs: 3, md: 4 } }}>{pages[currentPage]}</Container>
         </Box>
-
-        <Container maxWidth="lg" sx={{ mt: { xs: 4, md: 6 } }}>
-          <Stack
-            direction={{ xs: 'column', sm: 'row' }}
-            alignItems={{ sm: 'center' }}
-            justifyContent="space-between"
-            gap={2}
-            mb={3}
-          >
-            <Box>
-              <Typography
-                variant="h2"
-                sx={{ fontSize: { xs: '1.8rem', md: '2.25rem' } }}
-              >
-                Catálogo
-              </Typography>
-              <Typography color="text.secondary">
-                {filteredProducts.length} productos disponibles
-              </Typography>
-            </Box>
-
-            {/* Select controlado: su valor siempre proviene del estado category. */}
-            <FormControl
-              size="small"
-              sx={{ minWidth: { xs: '100%', sm: 210 } }}
-            >
-              <InputLabel id="category-label">Categoría</InputLabel>
-              <Select
-                labelId="category-label"
-                value={category}
-                label="Categoría"
-                onChange={(event) => setCategory(event.target.value)}
-              >
-                {categories.map((item) => (
-                  <MenuItem key={item} value={item}>
-                    {item}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-          </Stack>
-
-          {/* Renderizado condicional: catálogo si hay resultados; mensaje si no. */}
-          {filteredProducts.length > 0 ? (
-            <Grid container spacing={3}>
-              {filteredProducts.map((product) => (
-                <Grid key={product.id} size={{ xs: 12, sm: 6, md: 4 }}>
-                  <ProductCard
-                    product={product}
-                    onDetails={setSelectedProduct}
-                    onAdd={addToCart}
-                  />
-                </Grid>
-              ))}
-            </Grid>
-          ) : (
-            <Stack alignItems="center" py={10} color="text.secondary">
-              <SearchOffRoundedIcon sx={{ fontSize: 64, mb: 2 }} />
-              <Typography variant="h6">No encontramos productos</Typography>
-              <Typography>Prueba otra búsqueda o categoría.</Typography>
-            </Stack>
-          )}
-        </Container>
       </Box>
 
-      {/* Estos componentes aparecen encima del contenido cuando su estado lo indica. */}
-      <ProductDialog
-        product={selectedProduct}
-        onClose={() => setSelectedProduct(null)}
-        onAdd={addToCart}
-      />
-      <CartDrawer
-        open={cartOpen}
-        onClose={() => setCartOpen(false)}
-        cart={cart}
-        onRemove={removeFromCart}
-      />
-      <Snackbar
-        open={notificationOpen}
-        autoHideDuration={2800}
-        onClose={() => setNotificationOpen(false)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert
-          severity="success"
-          variant="filled"
-          onClose={() => setNotificationOpen(false)}
-          sx={{ width: '100%' }}
-        >
-          Producto agregado al carrito correctamente.
-        </Alert>
+      {appointmentDialogOpen && <AppointmentDialog open appointment={editingAppointment} clients={clients} services={services} onClose={() => setAppointmentDialogOpen(false)} onSave={(item) => { studio.saveAppointment(item); setAppointmentDialogOpen(false); notify(editingAppointment ? 'Cita actualizada.' : 'Cita guardada.') }} />}
+      {clientDialogOpen && <ClientDialog open client={editingClient} onClose={() => setClientDialogOpen(false)} onSave={(item) => { const saved = studio.saveClient(item); if (selectedClient?.id === saved.id) setSelectedClient(saved); setClientDialogOpen(false); notify(editingClient ? 'Clienta actualizada.' : 'Clienta guardada.') }} />}
+      {serviceDialogOpen && <ServiceDialog open service={editingService} onClose={() => setServiceDialogOpen(false)} onSave={(item) => { studio.saveService(item); setServiceDialogOpen(false); notify(editingService ? 'Servicio actualizado.' : 'Servicio guardado.') }} />}
+      {saleDialogOpen && <SaleDialog open sale={editingSale} clients={clients} services={services} onClose={() => setSaleDialogOpen(false)} onSave={(item) => { studio.saveSale(item); setSaleDialogOpen(false); notify(editingSale ? 'Venta actualizada.' : 'Venta registrada.') }} />}
+      <ClientDrawer client={selectedClient} appointments={appointments} sales={sales} services={services} onClose={() => setSelectedClient(null)} onEdit={(item) => openEditor('client', item)} onDelete={(item) => requestDelete('client', item)} />
+      {finalizingAppointment && <PaymentDialog appointment={finalizingAppointment} client={clients.find((item) => item.id === finalizingAppointment.clientId)} service={services.find((item) => item.id === finalizingAppointment.serviceId)} onClose={() => setFinalizingAppointment(null)} onConfirm={(method) => { studio.finalizeAppointment(finalizingAppointment.id, method); setFinalizingAppointment(null); notify('Cita finalizada y venta creada.') }} />}
+      <SaleDetailDialog sale={viewingSale} client={clients.find((item) => item.id === viewingSale?.clientId)} service={services.find((item) => item.id === viewingSale?.serviceId)} onClose={() => setViewingSale(null)} />
+      <ConfirmDialog open={Boolean(confirmation)} message={confirmation?.message} onClose={() => setConfirmation(null)} onConfirm={confirmDelete} />
+      <Snackbar open={Boolean(notice)} autoHideDuration={3200} onClose={() => setNotice(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }} sx={{ bottom: { xs: 82, md: 24 } }}>
+        <Alert severity={notice?.severity || 'success'} variant="filled" onClose={() => setNotice(null)}>{notice?.message}</Alert>
       </Snackbar>
     </ThemeProvider>
   )
